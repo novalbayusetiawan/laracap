@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,16 @@ class Bundle extends Model
 {
     use HasFactory, HasUuids;
 
-    protected $fillable = ['name', 'description', 'size', 'file_path', 'application_id', 'channel_id'];
+    protected $fillable = ['name', 'description', 'size', 'file_path', 'application_id', 'channel_id', 'is_pinned'];
+
+    protected $hidden = ['is_pinned'];
+
+    protected $casts = ['is_pinned' => 'boolean'];
+
+    public function scopeNewestFirst(Builder $query): Builder
+    {
+        return $query->latest()->orderByDesc('id');
+    }
 
     public function application(): BelongsTo
     {

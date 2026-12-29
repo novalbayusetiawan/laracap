@@ -18,7 +18,7 @@ class LatestAppBundleDownloadController extends Controller
 
         $channel      = $application->channels()->where('name', $channelName)->first();
         $latestBundle = $channel
-            ? $channel->bundles()->latest()->first()
+            ? $channel->bundles()->newestFirst()->first()
             :  null;
 
         if ($deviceIdentifier && $platform) {

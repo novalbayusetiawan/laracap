@@ -13,6 +13,10 @@ The system is constructed with a scalable Multi-Tenant architecture:
 - **Advanced API Token Management**: Issue secure, non-expiring (or expiring) Laravel Sanctum API Tokens to authenticate your CI/CD pipelines or client apps. Includes a bespoke UI to securely store and 1-click copy plain-text tokens right from the browser.
 - **Admin Panel**: A beautiful, responsive, and mobile-friendly Filament v4 interface that requires zero frontend configuration to get started.
 
+## Bundle retention
+
+Set an application's **Bundle Retention Limit** to prune its oldest eligible bundles when an upload succeeds. Leave the limit empty to keep all bundles. Retention preserves the uploaded bundle, pinned bundles, bundles currently referenced by devices, and the latest two bundles in each channel for serving updates and rolling back. The bundle count can exceed the limit when these protections apply. You can pin a bundle when creating or editing it in the dashboard.
+
 ## 💡 Benefits
 
 - **Self-Hosted & Private**: Retain 100% control of your users' data, your proprietary source code bundles, and your infrastructure.

@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\BundleResource\Pages;
 
 use App\Filament\Resources\BundleResource;
-use Filament\Actions;
+use App\Models\Application;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class CreateBundle extends CreateRecord
 {
@@ -17,5 +19,14 @@ class CreateBundle extends CreateRecord
         $data['size'] = filesize($filePath);
 
         return $data;
+    }
+
+    protected function handleRecordCreation(array $data): Model
+    {
+        return DB::transaction(function () use ($data) {
+            Application::query()->lockForUpdate()->findOrFail($data['application_id']);
+
+            return parent::handleRecordCreation($data);
+        });
     }
 }
