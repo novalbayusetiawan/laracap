@@ -90,7 +90,7 @@ class ApplicationResource extends Resource
                     ->maxLength(255),
                 Forms\Components\TextInput::make('bundle_limit')
                     ->label('Bundle Retention Limit')
-                    ->helperText('Number of bundles to keep. Oldest will be deleted when this limit is reached. Leave empty for no limit.')
+                    ->helperText('Target bundle count. Uploads prune the oldest eligible bundles. Pinned bundles, bundles in use by devices, and the latest two per channel can keep the count above the target. Leave empty for no pruning.')
                     ->numeric()
                     ->minValue(1),
             ]);

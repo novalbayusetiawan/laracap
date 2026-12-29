@@ -1,0 +1,26 @@
+name: OTA tests
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  ota:
+    runs-on: ubuntu-latest
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist --no-progress
+        env:
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
+      - run: cp .env.example .env && php artisan key:generate
+      - run: vendor/bin/pest tests/Feature/BundleObserverTest.php tests/Feature/BundleUploadTest.php tests/Feature/LatestAppBundleControllerTest.php

@@ -55,6 +55,9 @@ class BundleResource extends Resource
                 Forms\Components\Textarea::make('description')
                     ->columnSpanFull()
                     ->maxLength(255),
+                Forms\Components\Toggle::make('is_pinned')
+                    ->label('Pin bundle')
+                    ->helperText('Keep this bundle when automatic retention runs.'),
                 Forms\Components\FileUpload::make('file_path')
                     ->required()
                     ->maxSize(1024 * 1024 * 10) // 10MB

@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Bundle;
-use App\Models\Application;
-use App\Models\Channel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class BundleController extends Controller
 {
@@ -16,48 +16,54 @@ class BundleController extends Controller
         $isUuid = Str::isUuid($request->application_id);
         $column = $isUuid ? 'uuid' : 'id';
 
-        $request->validate([
-            'file'           => 'required|file',
+        $data = $request->validate([
+            'file' => 'required|file',
             'application_id' => "required|exists:applications,{$column}",
-            'channel'        => "nullable|exists:channels,name",
-            'name'           => 'nullable|string|max:255'
+            'channel' => 'nullable|string',
+            'name' => 'nullable|string|max:255',
         ]);
+
+        $applications = $request->user()->applications();
+        $application = $applications->where($column, $data['application_id'])->first();
+
+        if (! $application) {
+            return response()->json([
+                'message' => 'You are not authorized to upload bundles for this application',
+            ], 403);
+        }
+
+        $channelId = null;
+        if (isset($data['channel'])) {
+            $channelId = $application->channels()->where('name', $data['channel'])->value('id');
+
+            if ($channelId === null) {
+                throw ValidationException::withMessages([
+                    'channel' => 'The selected channel is invalid for this application.',
+                ]);
+            }
+        }
 
         $file = $request->file('file');
-        $path = Storage::disk('public')->putFile('bundles', $file);
+        $disk = Storage::disk('public');
+        $path = $disk->putFile('bundles', $file);
+        abort_if($path === false, 500, 'Unable to store the bundle file.');
 
-        $applicationId = $isUuid 
-            ? Application::where('uuid', $request->application_id)->value('id') 
-            : $request->application_id;
+        try {
+            $bundle = DB::transaction(function () use ($applications, $application, $data, $file, $path, $channelId) {
+                $lockedApplication = $applications->lockForUpdate()->findOrFail($application->id);
 
+                return $lockedApplication->bundles()->create([
+                    'file_path' => $path,
+                    'name' => $data['name'] ?? $file->getClientOriginalName(),
+                    'size' => $file->getSize(),
+                    'channel_id' => $channelId,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            $disk->delete($path);
 
-        $application = $request->user()->applications()->find($applicationId);
-
-        if (!$application) {
-            return response()->json([
-                'message' => 'You are not authorized to upload bundles for this application'
-            ], 403);
+            throw $exception;
         }
-
-        if ($application->bundles()->count() >= $application->bundle_limit) {
-            return response()->json([
-                'message' => 'You have reached the maximum number of bundles for this application'
-            ], 403);
-        }
-
-        $bundleName = $request->name ?? $request->file('file')->getClientOriginalName();
-
-        $channelId = Channel::where('name', $request->channel)->where('application_id', $applicationId)->value('id');
-
-        $bundle = Bundle::create([
-            'file_path'      => $path,
-            'name'           => $bundleName,
-            'slug'           => Str::slug($bundleName),
-            'size'           => $request->file('file')->getSize(),
-            'user_id'        => $request->user()->id,
-            'channel_id'     => $channelId,
-            'application_id' => $applicationId
-        ]);
 
         return response()->json($bundle);
     }
